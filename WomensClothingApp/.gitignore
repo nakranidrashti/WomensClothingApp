@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+saved_data/
+saved_models/
+artifacts/
+*.pkl
+*.joblib
+.env
+.streamlit/secrets.toml
