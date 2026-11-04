@@ -1,0 +1,408 @@
+
+/* =====================================================
+   CLOTHING INTELLIGENCE — PREMIUM DESIGN SYSTEM
+   ===================================================== */
+
+:root {
+    --primary: #6558D3;
+    --primary-hover: #5145BD;
+    --primary-soft: #F0EEFF;
+
+    --sidebar-bg: #15172B;
+    --sidebar-surface: #20233D;
+    --sidebar-text: #C5C8DA;
+    --sidebar-muted: #858BA8;
+
+    --page-bg: #F5F6FA;
+    --surface: #FFFFFF;
+    --surface-soft: #FAFAFD;
+
+    --text-main: #20243A;
+    --text-secondary: #747B91;
+
+    --border: #E8EAF1;
+    --success: #159D72;
+    --danger: #DC5B68;
+
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(31, 35, 65, 0.045);
+}
+
+
+/* =====================================================
+   GLOBAL
+   ===================================================== */
+
+.stApp {
+    background: var(--page-bg);
+    color: var(--text-main);
+    font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.block-container {
+    max-width: 1550px;
+    padding: 2.2rem 2.5rem 3rem;
+}
+
+h1, h2, h3, h4 {
+    color: var(--text-main);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+h2 {
+    font-size: 1.45rem;
+}
+
+h3 {
+    font-size: 1.1rem;
+}
+
+p, label, .stMarkdown {
+    line-height: 1.65;
+}
+
+
+/* =====================================================
+   SIDEBAR
+   ===================================================== */
+
+[data-testid="stSidebar"] {
+    background: var(--sidebar-bg);
+    border-right: 1px solid #292C46;
+}
+
+[data-testid="stSidebar"] > div:first-child {
+    padding-top: 1.2rem;
+}
+
+[data-testid="stSidebar"] * {
+    color: var(--sidebar-text);
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
+    color: #FFFFFF;
+}
+
+.sidebar-brand {
+    padding: 12px 8px 22px;
+}
+
+.brand-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--primary);
+    color: white;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-bottom: 15px;
+}
+
+.brand-name {
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.6px;
+}
+
+.brand-caption {
+    color: var(--sidebar-muted);
+    font-size: 11px;
+    margin-top: 6px;
+    line-height: 1.5;
+}
+
+/* Sidebar navigation */
+
+[data-testid="stSidebarNav"] {
+    padding-top: 8px;
+}
+
+[data-testid="stSidebarNav"] a {
+    border-radius: 9px;
+    margin: 3px 0;
+    transition: background 0.2s ease;
+}
+
+[data-testid="stSidebarNav"] a:hover {
+    background: var(--sidebar-surface);
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebarNav"] a[aria-current="page"] {
+    background: #302D57;
+    color: #FFFFFF;
+    font-weight: 650;
+}
+
+
+/* =====================================================
+   METRIC CARDS
+   ===================================================== */
+
+[data-testid="stMetric"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 21px 22px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(31, 35, 65, 0.08);
+}
+
+[data-testid="stMetricLabel"] {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--text-main);
+    font-size: 27px;
+    font-weight: 750;
+}
+
+[data-testid="stMetricDelta"] {
+    font-size: 12px;
+}
+
+
+/* =====================================================
+   CONTAINERS AND CARDS
+   ===================================================== */
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+[data-testid="stExpander"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+
+/* =====================================================
+   BUTTONS
+   ===================================================== */
+
+.stButton > button,
+.stDownloadButton > button {
+    background: var(--primary);
+    color: #FFFFFF;
+    border: 1px solid var(--primary);
+    border-radius: 9px;
+    padding: 0.55rem 1.1rem;
+    font-weight: 650;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: var(--primary-hover);
+    color: #FFFFFF;
+    border-color: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+
+/* =====================================================
+   INPUTS AND SELECTBOXES
+   ===================================================== */
+
+.stTextInput input,
+.stNumberInput input,
+.stTextArea textarea,
+.stDateInput input {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text-main);
+}
+
+.stSelectbox [data-baseweb="select"],
+.stMultiSelect [data-baseweb="select"] {
+    border-radius: 9px;
+}
+
+.stSlider [data-testid="stThumbValue"] {
+    color: var(--primary);
+    font-weight: 650;
+}
+
+
+/* =====================================================
+   DATA TABLES
+   ===================================================== */
+
+[data-testid="stDataFrame"],
+[data-testid="stTable"] {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+
+/* =====================================================
+   TABS
+   ===================================================== */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.stTabs [data-baseweb="tab"] {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.stTabs [aria-selected="true"] {
+    color: var(--primary);
+}
+
+
+/* =====================================================
+   ALERTS
+   ===================================================== */
+
+[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+
+
+/* =====================================================
+   DIVIDERS
+   ===================================================== */
+
+hr {
+    border-color: var(--border);
+    margin-top: 1.3rem;
+    margin-bottom: 1.3rem;
+}
+
+
+/* =====================================================
+   RESPONSIVE DESIGN
+   ===================================================== */
+
+@media (max-width: 1024px) {
+    .block-container {
+        padding: 1.6rem 1.4rem 2rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .block-container {
+        padding: 1rem 0.9rem 1.5rem;
+    }
+
+    h1 {
+        font-size: 1.55rem;
+    }
+
+    h2 {
+        font-size: 1.25rem;
+    }
+
+    [data-testid="stMetric"] {
+        padding: 14px;
+    }
+
+    [data-testid="stMetricValue"] {
+        font-size: 21px;
+    }
+
+    .brand-name {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .block-container {
+        padding: 0.8rem 0.65rem 1.2rem;
+    }
+
+    h1 {
+        font-size: 1.35rem;
+    }
+
+    [data-testid="stMetric"] {
+        padding: 11px;
+    }
+}
+
+
+
+/* SIDEBAR BRANDING AND CUSTOM NAVIGATION */
+
+.sidebar-brand {
+    padding: 12px 8px 20px;
+}
+
+.brand-icon {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #7668E8, #5143BB);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.brand-name {
+    color: #FFFFFF;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.5px;
+}
+
+.brand-caption {
+    color: #9298B2;
+    font-size: 9px;
+    letter-spacing: 0.8px;
+    margin-top: 7px;
+    line-height: 1.6;
+}
+
+.sidebar-section {
+    color: #858BA8;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.2px;
+    margin: 17px 0 7px 8px;
+}
+
+[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+    border-radius: 9px;
+    padding: 7px 10px;
+    transition: background 0.2s ease;
+}
+
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover {
+    background: #292B49;
+    color: #FFFFFF;
+}
