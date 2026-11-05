@@ -364,7 +364,7 @@ st.dataframe(
 # --------------------------------------------------
 
 csv_data = filtered_df.to_csv(index=False).encode("utf-8")
-Intelligence
+
 st.download_button(
     label="Download Filtered Dataset",
     data=csv_data,
