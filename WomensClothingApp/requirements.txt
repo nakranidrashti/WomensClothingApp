@@ -13,3 +13,4 @@ nltk
 spacy
 wordcloud
 joblib
+xgboost==3.4.1
