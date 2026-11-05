@@ -1,11 +1,14 @@
-
 import streamlit as st
 import pandas as pd
+import numpy as np
 import joblib
+import shap
+import matplotlib.pyplot as plt
+
 from pathlib import Path
+from scipy.sparse import issparse
 from nltk.sentiment import SentimentIntensityAnalyzer
 from utils.data_loader import load_data
-
 
 # --------------------------------------------------
 # LOAD TRAINED MODEL AND PREPROCESSOR
@@ -17,9 +20,19 @@ def load_prediction_assets():
     app_folder = Path(__file__).resolve().parents[1]
     model_folder = app_folder / "saved_models"
 
-    model = joblib.load(
-        model_folder / "bayesian_xgb_model.pkl"
-    )
+    model_files = {
+        "Baseline XGBoost": "baseline_xgb_model.pkl",
+        "Tuned XGBoost": "tuned_xgb_model.pkl",
+        "Bayesian XGBoost": "bayesian_xgb_model.pkl",
+        "Logistic Regression L1": "logistic_regression_l1.pkl",
+        "Logistic Regression L2": "logistic_regression_l2.pkl",
+        "Random Forest": "random_forest_best.pkl"
+    }
+
+    models = {}
+
+    for name, filename in model_files.items():
+        models[name] = joblib.load(model_folder / filename)
 
     preprocessor = joblib.load(
         model_folder / "preprocessor.pkl"
@@ -31,7 +44,147 @@ def load_prediction_assets():
 
     analyzer = SentimentIntensityAnalyzer()
 
-    return model, preprocessor, feature_config, analyzer
+    return models, preprocessor, feature_config, analyzer
+
+
+def display_shap_explanation(
+    model,
+    model_name,
+    processed_input,
+    preprocessor,
+    df
+):
+
+    st.markdown("### SHAP Feature Explanation")
+
+    try:
+        # Convert sparse input to dense for SHAP
+        dense_input = (
+            processed_input.toarray()
+            if issparse(processed_input)
+            else np.asarray(processed_input)
+        )
+
+        # Get transformed feature names
+        try:
+            feature_names = preprocessor.get_feature_names_out()
+        except Exception:
+            feature_names = [
+                f"Feature_{i}"
+                for i in range(dense_input.shape[1])
+            ]
+
+        # Select the appropriate SHAP explainer
+        if "Logistic Regression" in model_name:
+
+            # Use representative transformed records as background
+            required_columns = list(
+                preprocessor.feature_names_in_
+            )
+
+            background_raw = df[
+                required_columns
+            ].sample(
+                n=min(30, len(df)),
+                random_state=42
+            )
+
+            background = preprocessor.transform(
+                background_raw
+            )
+
+            if issparse(background):
+                background = background.toarray()
+
+            explainer = shap.LinearExplainer(
+                model,
+                background
+            )
+
+            shap_values = explainer.shap_values(
+                dense_input
+            )
+
+        else:
+
+            explainer = shap.TreeExplainer(model)
+
+            shap_values = explainer.shap_values(
+                dense_input,
+                check_additivity=False
+            )
+
+        # Handle binary classification SHAP output
+        if isinstance(shap_values, list):
+            shap_values = shap_values[1]
+
+        shap_values = np.asarray(shap_values)
+
+        if shap_values.ndim == 3:
+            shap_values = shap_values[:, :, 1]
+
+        shap_values = shap_values.reshape(-1)
+
+        # Top 12 most influential features
+        importance_df = pd.DataFrame({
+            "Feature": feature_names,
+            "SHAP Value": shap_values
+        })
+
+        importance_df["Absolute Importance"] = (
+            importance_df["SHAP Value"].abs()
+        )
+
+        importance_df = importance_df.nlargest(
+            12,
+            "Absolute Importance"
+        ).sort_values("SHAP Value")
+
+        # Visualization
+        fig, ax = plt.subplots(figsize=(10, 6))
+
+        ax.barh(
+            importance_df["Feature"],
+            importance_df["SHAP Value"]
+        )
+
+        ax.set_title(
+            f"Top Features — {model_name}"
+        )
+
+        ax.set_xlabel(
+            "SHAP Value (effect on model output)"
+        )
+
+        ax.set_ylabel("Features")
+
+        plt.tight_layout()
+
+        st.pyplot(fig)
+        plt.close(fig)
+
+        st.caption(
+            "Positive SHAP values push the model output toward "
+            "class 1; negative values push it toward class 0. "
+            "For XGBoost and Logistic Regression, values explain "
+            "the model's raw output; they are not percentage changes."
+        )
+
+        with st.expander("View SHAP feature values"):
+            st.dataframe(
+                importance_df.sort_values(
+                    "Absolute Importance",
+                    ascending=False
+                )[["Feature", "SHAP Value"]],
+                use_container_width=True,
+                hide_index=True
+            )
+
+    except Exception as error:
+
+        st.warning(
+            f"SHAP explanation could not be generated: {error}"
+        )
 
 # --------------------------------------------------
 # PAGE HEADER
@@ -292,15 +445,38 @@ product_mapping = {
 
 # Load prediction assets
 try:
-    model, preprocessor, feature_config, analyzer = (
+    models, preprocessor, feature_config, analyzer = (
         load_prediction_assets()
     )
 
-    st.success("Bayesian XGBoost model loaded successfully.")
+    st.success(
+        f"{len(models)} pre-trained models loaded successfully."
+    )
 
 except Exception as error:
-    st.error(f"Unable to load prediction model: {error}")
+    st.error(f"Unable to load prediction models: {error}")
     st.stop()
+
+
+# Model selection
+st.markdown("### Select Prediction Model")
+
+selected_model_name = st.selectbox(
+    "Choose a machine learning model",
+    options=list(models.keys()),
+    index=2
+)
+
+selected_model = models[selected_model_name]
+
+st.caption(
+    f"Selected model: {selected_model_name}"
+)
+
+show_comparison = st.checkbox(
+    "Compare predictions from all six models",
+    value=False
+)
 
 
 # Customer and product inputs
@@ -378,198 +554,186 @@ review_text = st.text_area(
 )
 
 
-# Prediction button
-if st.button(
-    "Predict Recommendation",
-    type="primary",
-    use_container_width=True
-):
 
-    if not review_text.strip():
-        st.warning("Please enter review text before predicting.")
+# --------------------------------------------------
+# PREDICTION BUTTON
+# --------------------------------------------------
 
-    else:
+if st.button("Predict Recommendation", type="primary"):
 
-        try:
-            # ------------------------------------------
-            # VADER SENTIMENT FEATURES
-            # ------------------------------------------
+    try:
+        # 1. Sentiment Analysis
+        sentiment_scores = analyzer.polarity_scores(review_text)
 
-            vader_scores = analyzer.polarity_scores(
-                review_text
-            )
+        vader_negative = sentiment_scores["neg"]
+        vader_neutral = sentiment_scores["neu"]
+        vader_positive = sentiment_scores["pos"]
+        vader_compound = sentiment_scores["compound"]
 
-            vader_negative = vader_scores["neg"]
-            vader_neutral = vader_scores["neu"]
-            vader_positive = vader_scores["pos"]
-            vader_compound = vader_scores["compound"]
+        if vader_compound >= 0.05:
+            vader_sentiment_label = "Positive"
+        elif vader_compound <= -0.05:
+            vader_sentiment_label = "Negative"
+        else:
+            vader_sentiment_label = "Neutral"
 
-            vader_sentiment_score = (
-                vader_compound + 1
-            ) / 2
+        vader_sentiment_score = vader_compound
 
-            if vader_compound >= 0.05:
-                vader_sentiment_label = "Positive"
+        # 2. Age Group
+        if customer_age <= 32:
+            age_group = 1
+        elif customer_age <= 43:
+            age_group = 2
+        elif customer_age <= 56:
+            age_group = 3
+        else:
+            age_group = 4
 
-            elif vader_compound <= -0.05:
-                vader_sentiment_label = "Negative"
+        # 3. Combine Review Text
+        model_text = review_title + " " + review_text
 
-            else:
-                vader_sentiment_label = "Neutral"
+        # 4. Create Input DataFrame
+        input_data = pd.DataFrame([{
+            "customer_age": customer_age,
+            "rating": rating,
+            "vader_negative": vader_negative,
+            "vader_neutral": vader_neutral,
+            "vader_positive": vader_positive,
+            "vader_compound": vader_compound,
+            "vader_sentiment_score": vader_sentiment_score,
+            "category": category,
+            "subcategory1": subcategory1,
+            "subcategory2": subcategory2,
+            "location": location,
+            "channel": channel,
+            "age_group": age_group,
+            "vader_sentiment_label": vader_sentiment_label,
+            "model_text": model_text
+        }])
 
+        # 5. Match Training Column Order
+        input_data = input_data[
+            list(preprocessor.feature_names_in_)
+        ]
 
-            # ------------------------------------------
-            # AGE GROUP
-            # ------------------------------------------
+        # 6. Transform Input
+        processed_input = preprocessor.transform(input_data)
 
-            if customer_age <= 32:
-                age_group = "Age Group 1"
+        # 7. Selected Model Prediction
+        prediction = selected_model.predict(processed_input)[0]
+        probabilities = selected_model.predict_proba(processed_input)[0]
 
-            elif customer_age <= 43:
-                age_group = "Age Group 2"
+        classes = list(selected_model.classes_)
+        class_1_index = classes.index(1)
+        class_0_index = classes.index(0)
 
-            elif customer_age <= 56:
-                age_group = "Age Group 3"
+        recommendation_probability = probabilities[class_1_index] * 100
+        confidence = max(probabilities) * 100
 
-            else:
-                age_group = "Age Group 4"
+        # 8. Display Prediction
+        st.divider()
+        st.subheader("Prediction Result")
 
+        if prediction == 1:
+            st.success("Prediction: Customer is likely to recommend this product.")
+        else:
+            st.warning("Prediction: Customer is unlikely to recommend this product.")
 
-            # ------------------------------------------
-            # MODEL TEXT
-            # ------------------------------------------
+        col1, col2 = st.columns(2)
 
-            model_text = (
-                review_title.strip()
-                + " "
-                + review_text.strip()
-            ).strip()
-
-
-            # ------------------------------------------
-            # PREPARE RAW MODEL INPUT
-            # ------------------------------------------
-
-            input_data = pd.DataFrame([{
-                "customer_age": customer_age,
-                "rating": rating,
-                "vader_negative": vader_negative,
-                "vader_neutral": vader_neutral,
-                "vader_positive": vader_positive,
-                "vader_compound": vader_compound,
-                "vader_sentiment_score": vader_sentiment_score,
-                "category": category,
-                "subcategory1": subcategory1,
-                "subcategory2": subcategory2,
-                "location": location,
-                "channel": channel,
-                "age_group": age_group,
-                "vader_sentiment_label": vader_sentiment_label,
-                "model_text": model_text
-            }])
-
-            # Keep exact training feature order
-            input_data = input_data[
-                preprocessor.feature_names_in_
-            ]
-
-
-            # ------------------------------------------
-            # PREPROCESS INPUT
-            # ------------------------------------------
-
-            processed_input = preprocessor.transform(
-                input_data
-            )
-
-
-            # ------------------------------------------
-            # MODEL PREDICTION
-            # ------------------------------------------
-
-            prediction = model.predict(
-                processed_input
-            )[0]
-
-            probabilities = model.predict_proba(
-                processed_input
-            )[0]
-
-            class_index = list(model.classes_).index(1)
-
-            recommendation_probability = (
-                probabilities[class_index] * 100
-            )
-
-
-            # ------------------------------------------
-            # DISPLAY RESULT
-            # ------------------------------------------
-
-            st.divider()
-
-            st.markdown("### Prediction Result")
-
-            if int(prediction) == 1:
-
-                st.success(
-                    "Prediction: Customer is likely to recommend "
-                    "this product."
-                )
-
-            else:
-
-                st.warning(
-                    "Prediction: Customer is unlikely to recommend "
-                    "this product."
-                )
-
-            col1, col2 = st.columns(2)
-
-            col1.metric(
+        with col1:
+            st.metric(
                 "Recommendation Probability",
                 f"{recommendation_probability:.2f}%"
             )
 
-            col2.metric(
-                "Predicted Class",
-                "Recommended" if int(prediction) == 1
-                else "Not Recommended"
+        with col2:
+            st.metric(
+                "Prediction Confidence",
+                f"{confidence:.2f}%"
             )
 
-            st.progress(
-                float(recommendation_probability / 100)
-            )
+        # 9. Class Probability Chart
+        probability_df = pd.DataFrame({
+            "Class": ["Not Recommended (0)", "Recommended (1)"],
+            "Probability (%)": [
+                probabilities[class_0_index] * 100,
+                probabilities[class_1_index] * 100
+            ]
+        })
 
-            with st.expander("View generated model features"):
+        st.markdown("### Class Probabilities")
+        st.bar_chart(
+            probability_df,
+            x="Class",
+            y="Probability (%)"
+        )
 
-                st.dataframe(
-                    input_data.T.rename(
-                        columns={0: "Input Value"}
+        # 10. Compare All Models
+        if show_comparison:
+
+            comparison_results = []
+
+            for model_name, model in models.items():
+
+                model_prediction = model.predict(processed_input)[0]
+                model_probabilities = model.predict_proba(processed_input)[0]
+
+                model_classes = list(model.classes_)
+                positive_index = model_classes.index(1)
+
+                comparison_results.append({
+                    "Model": model_name,
+                    "Prediction": (
+                        "Recommended"
+                        if model_prediction == 1
+                        else "Not Recommended"
                     ),
-                    use_container_width=True
-                )
+                    "Recommendation Probability (%)":
+                        round(model_probabilities[positive_index] * 100, 2),
+                    "Confidence (%)":
+                        round(max(model_probabilities) * 100, 2)
+                })
 
-                st.write(
-                    "Processed feature shape:",
-                    processed_input.shape
-                )
+            comparison_df = pd.DataFrame(comparison_results)
 
-                st.write(
-                    "VADER sentiment:",
-                    vader_sentiment_label
-                )
-
-                st.write(
-                    "Age group:",
-                    age_group
-                )
-
-        except Exception as error:
-
-            st.error(
-                f"Prediction failed: {error}"
+            st.markdown("### Comparison of All Six Models")
+            st.dataframe(
+                comparison_df,
+                use_container_width=True,
+                hide_index=True
             )
+
+        # 11. SHAP Explanation
+        display_shap_explanation(
+            selected_model,
+            selected_model_name,
+            processed_input,
+            preprocessor,
+            df
+        )
+
+        # 12. Input Details
+        with st.expander("View Prediction Details"):
+
+            st.write("Input Features:")
+            st.dataframe(input_data, use_container_width=True)
+
+            st.write("Processed Input Shape:", processed_input.shape)
+
+            st.write("VADER Sentiment Scores:")
+            st.json(sentiment_scores)
+
+            st.write("Age Group:", age_group)
+
+        st.caption(
+            "Note: Prediction confidence is the model's highest class probability. "
+            "It is not necessarily a calibrated measure of certainty."
+        )
+
+    except Exception as error:
+        st.error(f"Prediction failed: {error}")
+
 
 
 # --------------------------------------------------
