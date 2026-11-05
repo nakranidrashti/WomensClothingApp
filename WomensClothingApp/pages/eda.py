@@ -31,15 +31,31 @@ except Exception as error:
     st.stop()
 
 
+
 # --------------------------------------------------
-# FILTERS
+# FILTERS AND INTERACTIVE WIDGETS
 # --------------------------------------------------
 
-st.subheader("Analysis Filters")
+st.subheader("Interactive Analysis Filters")
+
+
+# Callback function
+def record_filter_interaction():
+    st.session_state["filter_interactions"] = (
+        st.session_state.get("filter_interactions", 0) + 1
+    )
+
+
+if "filter_interactions" not in st.session_state:
+    st.session_state["filter_interactions"] = 0
+
+
+filtered_df = df.copy()
 
 filter_col1, filter_col2 = st.columns(2)
 
-filtered_df = df.copy()
+
+# 1. CATEGORY DROPDOWN
 
 if "category" in df.columns:
 
@@ -48,35 +64,139 @@ if "category" in df.columns:
     )
 
     with filter_col1:
-        selected_categories = st.multiselect(
-            "Select Product Categories",
-            options=categories,
-            default=categories
+        selected_category = st.selectbox(
+            "Select Product Category",
+            options=["All Categories"] + categories,
+            key="eda_category",
+            on_change=record_filter_interaction
         )
 
-    filtered_df = filtered_df[
-        filtered_df["category"].isin(selected_categories)
-    ]
+    if selected_category != "All Categories":
+        filtered_df = filtered_df[
+            filtered_df["category"] == selected_category
+        ]
+
+
+# 2. CHANNEL DROPDOWN
+
+if "channel" in df.columns:
+
+    channels = sorted(
+        df["channel"].dropna().unique().tolist()
+    )
+
+    with filter_col2:
+        selected_channel = st.selectbox(
+            "Select Review Channel",
+            options=["All Channels"] + channels,
+            key="eda_channel",
+            on_change=record_filter_interaction
+        )
+
+    if selected_channel != "All Channels":
+        filtered_df = filtered_df[
+            filtered_df["channel"] == selected_channel
+        ]
+
+
+# 3. RATING SLIDER
 
 if "rating" in df.columns:
 
-    min_rating = int(df["rating"].min())
-    max_rating = int(df["rating"].max())
+    rating_values = pd.to_numeric(
+        df["rating"], errors="coerce"
+    ).dropna()
 
-    with filter_col2:
+    if not rating_values.empty:
+
+        min_rating = int(rating_values.min())
+        max_rating = int(rating_values.max())
+
         selected_rating = st.slider(
-            "Rating Range",
+            "Select Rating Range",
             min_value=min_rating,
             max_value=max_rating,
-            value=(min_rating, max_rating)
+            value=(min_rating, max_rating),
+            key="eda_rating",
+            on_change=record_filter_interaction
         )
 
-    filtered_df = filtered_df[
-        filtered_df["rating"].between(
-            selected_rating[0],
-            selected_rating[1]
+        filtered_df = filtered_df[
+            pd.to_numeric(
+                filtered_df["rating"], errors="coerce"
+            ).between(
+                selected_rating[0],
+                selected_rating[1]
+            )
+        ]
+
+
+# 4. CUSTOMER AGE SLIDER
+
+if "customer_age" in df.columns:
+
+    age_values = pd.to_numeric(
+        df["customer_age"], errors="coerce"
+    ).dropna()
+
+    if not age_values.empty:
+
+        min_age = int(age_values.min())
+        max_age = int(age_values.max())
+
+        selected_age = st.slider(
+            "Select Customer Age Range",
+            min_value=min_age,
+            max_value=max_age,
+            value=(min_age, max_age),
+            key="eda_age",
+            on_change=record_filter_interaction
         )
-    ]
+
+        filtered_df = filtered_df[
+            pd.to_numeric(
+                filtered_df["customer_age"], errors="coerce"
+            ).between(
+                selected_age[0],
+                selected_age[1]
+            )
+        ]
+
+
+# 5. REVIEW TEXT INPUT
+
+review_column = next(
+    (
+        col for col in ["review_text", "review_title"]
+        if col in df.columns
+    ),
+    None
+)
+
+if review_column:
+
+    search_query = st.text_input(
+        "Search Reviews by Keyword",
+        placeholder="Example: comfortable, dress, quality...",
+        key="eda_review_search",
+        on_change=record_filter_interaction
+    )
+
+    if search_query.strip():
+
+        filtered_df = filtered_df[
+            filtered_df[review_column]
+            .astype(str)
+            .str.contains(
+                search_query.strip(),
+                case=False,
+                na=False,
+                regex=False
+            )
+        ]
+
+
+# 6. FILTER RESULTS
 
 
 st.info(
@@ -84,8 +204,11 @@ st.info(
     f"out of **{len(df):,}** total records."
 )
 
+st.caption(
+    f"Filter interactions: "
+    f"{st.session_state['filter_interactions']}"
+)
 
-st.divider()
 
 
 # --------------------------------------------------
