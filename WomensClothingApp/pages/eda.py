@@ -477,6 +477,224 @@ if "channel" in filtered_df.columns:
     )
 
 
+
+# --------------------------------------------------
+# CUSTOM INTERACTIVE CHART BUILDER
+# --------------------------------------------------
+
+st.divider()
+
+st.subheader("Custom Interactive Chart Builder")
+
+st.caption(
+    "Create and customize visualizations using the filtered dataset."
+)
+
+# Identify suitable columns dynamically
+numeric_cols = filtered_df.select_dtypes(
+    include="number"
+).columns.tolist()
+
+excluded_cols = [
+    "review_text",
+    "review_title",
+    "product_id",
+    "model_text"
+]
+
+categorical_cols = [
+    col for col in filtered_df.select_dtypes(
+        include=["object", "category", "bool"]
+    ).columns
+    if col not in excluded_cols
+    and filtered_df[col].nunique(dropna=True) <= 30
+]
+
+chart_type = st.selectbox(
+    "Choose Chart Type",
+    ["Bar Chart", "Histogram", "Box Plot", "Scatter Plot", "Pie Chart"],
+    key="custom_chart_type"
+)
+
+fig = None
+
+# BAR CHART
+if chart_type == "Bar Chart":
+
+    if categorical_cols:
+
+        x_col = st.selectbox(
+            "Select Category",
+            categorical_cols,
+            key="bar_x"
+        )
+
+        color_col = st.selectbox(
+            "Group By (Color)",
+            ["None"] + categorical_cols,
+            key="bar_color"
+        )
+
+        fig = px.histogram(
+            filtered_df,
+            x=x_col,
+            color=None if color_col == "None" else color_col,
+            barmode="group",
+            template="plotly_white",
+            title=f"Count Distribution of {x_col}"
+        )
+
+    else:
+        st.warning("No suitable categorical columns available.")
+
+# HISTOGRAM
+elif chart_type == "Histogram":
+
+    if numeric_cols:
+
+        x_col = st.selectbox(
+            "Select Numerical Column",
+            numeric_cols,
+            key="hist_x"
+        )
+
+        bins = st.slider(
+            "Number of Bins",
+            min_value=5,
+            max_value=100,
+            value=25,
+            key="hist_bins"
+        )
+
+        fig = px.histogram(
+            filtered_df,
+            x=x_col,
+            nbins=bins,
+            template="plotly_white",
+            title=f"Distribution of {x_col}"
+        )
+
+    else:
+        st.warning("No numerical columns available.")
+
+# BOX PLOT
+elif chart_type == "Box Plot":
+
+    if categorical_cols and numeric_cols:
+
+        x_col = st.selectbox(
+            "Select Category",
+            categorical_cols,
+            key="box_x"
+        )
+
+        y_col = st.selectbox(
+            "Select Numerical Column",
+            numeric_cols,
+            key="box_y"
+        )
+
+        fig = px.box(
+            filtered_df,
+            x=x_col,
+            y=y_col,
+            color=x_col,
+            template="plotly_white",
+            title=f"{y_col} Distribution by {x_col}"
+        )
+
+    else:
+        st.warning("Suitable categorical and numerical columns are required.")
+
+# SCATTER PLOT
+elif chart_type == "Scatter Plot":
+
+    if len(numeric_cols) >= 2:
+
+        x_col = st.selectbox(
+            "Select X Axis",
+            numeric_cols,
+            key="scatter_x"
+        )
+
+        y_options = [
+            col for col in numeric_cols if col != x_col
+        ]
+
+        y_col = st.selectbox(
+            "Select Y Axis",
+            y_options,
+            key="scatter_y"
+        )
+
+        fig = px.scatter(
+            filtered_df,
+            x=x_col,
+            y=y_col,
+            template="plotly_white",
+            title=f"{y_col} vs {x_col}"
+        )
+
+    else:
+        st.warning("At least two numerical columns are required.")
+
+# PIE CHART
+elif chart_type == "Pie Chart":
+
+    if categorical_cols:
+
+        names_col = st.selectbox(
+            "Select Category",
+            categorical_cols,
+            key="pie_names"
+        )
+
+        pie_data = (
+            filtered_df[names_col]
+            .value_counts()
+            .reset_index()
+        )
+
+        pie_data.columns = ["Category", "Count"]
+
+        fig = px.pie(
+            pie_data,
+            names="Category",
+            values="Count",
+            hole=0.4,
+            template="plotly_white",
+            title=f"Distribution of {names_col}"
+        )
+
+    else:
+        st.warning("No suitable categorical columns available.")
+
+# DISPLAY CHART
+if fig is not None:
+
+    fig.update_layout(
+        height=500,
+        hovermode="closest"
+    )
+
+    fig.update_traces(
+        hovertemplate=None,
+        hoverlabel=dict(
+            bgcolor="white",
+            font_size=13
+        )
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        config={
+            "displayModeBar": True,
+            "scrollZoom": True
+        }
+    )
+
+
 st.divider()
 
 st.caption(
