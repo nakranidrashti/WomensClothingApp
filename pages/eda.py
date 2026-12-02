@@ -55,7 +55,8 @@ filtered_df = df.copy()
 filter_col1, filter_col2 = st.columns(2)
 
 
-# 1. CATEGORY DROPDOWN
+
+# 1. CATEGORY MULTI-SELECT
 
 if "category" in df.columns:
 
@@ -64,20 +65,22 @@ if "category" in df.columns:
     )
 
     with filter_col1:
-        selected_category = st.selectbox(
-            "Select Product Category",
-            options=["All Categories"] + categories,
-            key="eda_category",
+        selected_categories = st.multiselect(
+            "Select Product Categories",
+            options=categories,
+            default=[],
+            placeholder="Choose one or more categories",
+            key="eda_category_multi",
             on_change=record_filter_interaction
         )
 
-    if selected_category != "All Categories":
+    if selected_categories:
         filtered_df = filtered_df[
-            filtered_df["category"] == selected_category
+            filtered_df["category"].isin(selected_categories)
         ]
 
 
-# 2. CHANNEL DROPDOWN
+# 2. CHANNEL MULTI-SELECT
 
 if "channel" in df.columns:
 
@@ -86,17 +89,20 @@ if "channel" in df.columns:
     )
 
     with filter_col2:
-        selected_channel = st.selectbox(
-            "Select Review Channel",
-            options=["All Channels"] + channels,
-            key="eda_channel",
+        selected_channels = st.multiselect(
+            "Select Review Channels",
+            options=channels,
+            default=[],
+            placeholder="Choose one or more channels",
+            key="eda_channel_multi",
             on_change=record_filter_interaction
         )
 
-    if selected_channel != "All Channels":
+    if selected_channels:
         filtered_df = filtered_df[
-            filtered_df["channel"] == selected_channel
+            filtered_df["channel"].isin(selected_channels)
         ]
+
 
 
 # 3. RATING SLIDER
@@ -163,17 +169,15 @@ if "customer_age" in df.columns:
         ]
 
 
-# 5. REVIEW TEXT INPUT
 
-review_column = next(
-    (
-        col for col in ["review_text", "review_title"]
-        if col in df.columns
-    ),
-    None
-)
+# 5. REVIEW SEARCH
 
-if review_column:
+search_columns = [
+    col for col in ["review_title", "review_text"]
+    if col in df.columns
+]
+
+if search_columns:
 
     search_query = st.text_input(
         "Search Reviews by Keyword",
@@ -184,16 +188,24 @@ if review_column:
 
     if search_query.strip():
 
-        filtered_df = filtered_df[
-            filtered_df[review_column]
-            .astype(str)
-            .str.contains(
-                search_query.strip(),
-                case=False,
-                na=False,
-                regex=False
+        search_mask = pd.Series(
+            False,
+            index=filtered_df.index
+        )
+
+        for col in search_columns:
+            search_mask |= (
+                filtered_df[col]
+                .fillna("")
+                .astype(str)
+                .str.contains(
+                    search_query.strip(),
+                    case=False,
+                    regex=False
+                )
             )
-        ]
+
+        filtered_df = filtered_df[search_mask]
 
 
 # 6. FILTER RESULTS
