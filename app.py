@@ -53,6 +53,12 @@ ml = st.Page(
     icon=":material/model_training:"
 )
 
+csv_prediction = st.Page(
+    "pages/csv_batch_prediction.py",
+    title="CSV Batch Prediction",
+    icon=":material/upload_file:"
+)
+
 evaluation = st.Page(
     "pages/model_evaluation.py",
     title="Model Evaluation",
@@ -100,9 +106,10 @@ pages = {
     ],
 
     "Machine Learning": [
-        ml,
-        evaluation,
-        sentiment
+    ml,
+    csv_prediction,
+    evaluation,
+    sentiment
     ],
 
     "Text Intelligence": [
@@ -201,6 +208,12 @@ with st.sidebar:
         ml,
         label="Machine Learning",
         icon=":material/model_training:"
+    )
+
+    st.page_link(
+        csv_prediction,
+        label="CSV Batch Prediction",
+        icon=":material/upload_file:"
     )
 
     st.page_link(
