@@ -1,0 +1,6 @@
+1. The analysis included 22,641 reviews with valid ratings.
+2. The average review length was 60.61 words.
+3. The average customer rating was 4.18 out of 5.
+4. The average sentiment polarity was 0.250.
+5. Review word count had a very weak Spearman association with rating (rho=-0.077, p=2.639e-31); this was statistically significant.
+6. Sentiment score had a Spearman correlation of 0.387 with rating (p=0).

@@ -1,10 +1,20 @@
+# Python virtual environment
 .venv/
+venv/
+
+# Python cache files
 __pycache__/
 *.py[cod]
-saved_data/
-saved_models/
-artifacts/
-*.pkl
-*.joblib
+
+# Environment variables and secrets
 .env
 .streamlit/secrets.toml
+
+# Temporary and system files
+.DS_Store
+Thumbs.db
+
+# Build and cache folders
+artifacts/
+.pytest_cache/
+.mypy_cache/

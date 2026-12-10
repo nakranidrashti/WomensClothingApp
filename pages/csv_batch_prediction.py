@@ -12,7 +12,7 @@ from nltk.sentiment import SentimentIntensityAnalyzer
 # --------------------------------------------------
 # PAGE CONFIGURATION
 # --------------------------------------------------
-d
+
 st.title("CSV Batch Prediction")
 st.caption(
     "Upload customer review data, validate records, "

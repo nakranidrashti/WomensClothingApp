@@ -1,0 +1,17 @@
+CUSTOM DATA ANALYSIS REPORT
+===================================
+Total rows: 23,483
+Total columns: 11
+Total missing values: 0
+
+NUMERICAL INSIGHTS
+- product_id: mean = 918.13, median = 936.00, variance = 41335.14.
+
+CATEGORICAL INSIGHTS
+- category: 3 unique values; most common = 'General' (13849 records).
+- subcategory1: 6 unique values; most common = 'Tops' (10465 records).
+- subcategory2: 20 unique values; most common = 'Dresses' (6319 records).
+- location: 4 unique values; most common = 'Gurgaon' (8818 records).
+- channel: 2 unique values; most common = 'Web' (13580 records).
+- review_title: 13994 unique values; most common = 'Not Provided' (3807 records).
+- review_text: 22635 unique values; most common = 'Not Provided' (842 records).
